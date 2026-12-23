@@ -218,12 +218,15 @@ function viewDet() {
 }
 
 /* ---------- impressão e Excel ---------- */
+/* Texto padrão (LGPD) do formulário de lista de presença usado na unidade */
+const TEXTO_LGPD = "OS TITULARES, autorizam que a Secretaria Municipal de Saúde, tido como CONTROLADOR, inscrito no CNPJ sob n° 29.468.055/0001-02, disponha dos meus dados pessoais, de acordo com os artigos 7° e 11 da Lei n° 13.709/2018. Os Titulares autorizam que o controlador utilize os Dados Pessoais (Nome, Cargo, Setor e Assinatura), simplesmente como controle de presença em reuniões e treinamentos.";
 const logoSus = () => `<img src="../../assets/logo-sus.png" alt="SUS" style="height:56px" onerror="this.outerHTML='<span style=&quot;font:800 22pt Arial,sans-serif;color:#0b5ea8;letter-spacing:2px&quot;>SUS</span>'">`;
 const aguardarImgs = root => Promise.all(Array.from(root.querySelectorAll('img')).map(im => im.complete && im.naturalWidth ? 0 : new Promise(r => { im.onload = im.onerror = () => r(); setTimeout(r, 4000); })));
 async function imprimir(t) {
   const part = t.participantes || [];
   const html = `<div class="logos"><img src="../../assets/logo-gnosis.jpg" alt="Instituto Gnosis" style="height:60px">${logoSus()}</div>
   <h2 style="text-align:center;margin:6px 0 10px">LISTA DE PRESENÇA — ${esc(t.tipo.toUpperCase())}</h2>
+  <p style="font-size:8.5pt;text-align:justify;line-height:1.35;margin:0 0 8px">${esc(TEXTO_LGPD)}</p>
   <table class="hdrbox"><tr><td colspan="2"><b>Unidade:</b> UPA 24h Rocinha · CNES 6507409</td></tr><tr><td colspan="2"><b>Tema:</b> ${esc(t.tema)}</td></tr>
   <tr><td><b>Data:</b> ${fd(t.data)}</td><td><b>Horário:</b> ${esc(t.hora)} às ${fimTxt(t)} · <b>Carga horária:</b> ${durTxt(t.duracao)}</td></tr>
   <tr><td><b>Instrutor:</b> ${esc(t.instrutor)}</td><td><b>Local:</b> ${esc(t.local || '')}</td></tr>${t.conteudo ? `<tr><td colspan="2"><b>Conteúdo programático:</b> ${esc(t.conteudo)}</td></tr>` : ''}</table>
@@ -266,7 +269,9 @@ async function pdfLista(t) {
   let pg, y; const nova = () => { pg = doc.addPage([W, H]); y = H - M; };
   const txt = (s, x, sz, ft, cor) => pg.drawText(cut(s, W - M - x, ft || f, sz), { x, y, size: sz, font: ft || f, color: cor || rgb(0, 0, 0) });
   nova(); txt('LISTA DE PRESENÇA — ' + t.tipo.toUpperCase(), M, 14, fb, rgb(0.07, 0.24, 0.44)); y -= 18;
-  txt('UPA 24h Rocinha · CNES 6507409 · Instituto Gnosis', M, 9); y -= 18;
+  txt('UPA 24h Rocinha · CNES 6507409 · Instituto Gnosis', M, 9); y -= 16;
+  let linha = ''; san(TEXTO_LGPD).split(' ').forEach(w => { const prox = linha ? linha + ' ' + w : w; if (linha && f.widthOfTextAtSize(prox, 8) > W - 2 * M) { txt(linha, M, 8); y -= 10; linha = w; } else linha = prox; });
+  txt(linha, M, 8); y -= 18;
   [['Tema', t.tema], ['Data', fd(t.data) + ' · ' + t.hora + ' às ' + fimTxt(t) + ' · carga horária ' + durTxt(t.duracao)], ['Instrutor', t.instrutor + (t.cargoInstrutor ? ' — ' + t.cargoInstrutor : '')], ['Local', t.local || '']].forEach(([k, v]) => { txt(k + ':', M, 10, fb); pg.drawText(cut(v, W - 2 * M - 60, f, 10), { x: M + 60, y, size: 10, font: f }); y -= 15; });
   y -= 8; const cols = [M, M + 26, M + 236, M + 296, M + 396], head = ['Nº', 'Nome', 'Matrícula', 'Função', 'Registro de presença'];
   const cab = () => { pg.drawRectangle({ x: M - 2, y: y - 4, width: W - 2 * M + 4, height: 16, color: rgb(0.9, 0.93, 0.97) }); head.forEach((h, i) => pg.drawText(h, { x: cols[i], y, size: 9, font: fb })); y -= 18; };
